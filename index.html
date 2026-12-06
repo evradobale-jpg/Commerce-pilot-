@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Commerce Pilot – Gérez votre boutique</title>
+<meta name="description" content="Ventes, stocks, clients et dettes de votre boutique dans une seule application légère.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="auth">
+  <section class="auth-side">
+    <div class="logo">Commerce<b>Pilot</b></div>
+    <p>Vos ventes, votre stock et vos dettes clients au même endroit. Léger, il consomme très peu de données.</p>
+  </section>
+  <section class="auth-main">
+    <div class="card">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="t-login" aria-selected="true">Connexion</button>
+        <button role="tab" id="t-reg" aria-selected="false">Créer mon compte</button>
+      </div>
+
+      <form id="f-login" novalidate>
+        <label class="field"><span>E-mail</span><input name="email" type="email" autocomplete="email" required></label>
+        <label class="field"><span>Mot de passe</span><input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="btn" type="submit">Se connecter</button>
+        <button class="link" type="button" id="forgot">Mot de passe oublié ?</button>
+      </form>
+
+      <form id="f-reg" class="hide" novalidate>
+        <label class="field"><span>Votre nom</span><input name="name" autocomplete="name" required></label>
+        <label class="field"><span>Nom de la boutique</span><input name="shop" required></label>
+        <label class="field"><span>E-mail</span><input name="email" type="email" autocomplete="email" required></label>
+        <label class="field"><span>Mot de passe (6 caractères minimum)</span><input name="password" type="password" autocomplete="new-password" minlength="6" required></label>
+        <button class="btn green" type="submit">Créer mon compte gratuit</button>
+      </form>
+    </div>
+  </section>
+</main>
+<script type="module">
+import { register, login, resetPassword, destination, errMsg } from './auth.js';
+import { auth } from './firebase-init.js';
+import { toast, busy } from './ui.js';
+
+const $ = s => document.querySelector(s);
+const show = reg => {
+  $('#f-login').classList.toggle('hide', reg);
+  $('#f-reg').classList.toggle('hide', !reg);
+  $('#t-login').setAttribute('aria-selected', !reg);
+  $('#t-reg').setAttribute('aria-selected', reg);
+};
+$('#t-login').onclick = () => show(false);
+$('#t-reg').onclick = () => show(true);
+
+const data = f => Object.fromEntries(new FormData(f));
+const go = async u => (location.href = await destination(u));
+
+$('#f-login').onsubmit = async e => {
+  e.preventDefault();
+  const d = data(e.target), b = e.target.querySelector('.btn');
+  if (!d.email || !d.password) return toast('Renseignez e-mail et mot de passe.');
+  busy(b, true, 'Se connecter');
+  try { const { user } = await login(d.email.trim(), d.password); await go(user); }
+  catch (err) { toast(errMsg(err)); busy(b, false, 'Se connecter'); }
+};
+
+$('#f-reg').onsubmit = async e => {
+  e.preventDefault();
+  const d = data(e.target), b = e.target.querySelector('.btn');
+  if (!d.name.trim() || !d.shop.trim()) return toast('Indiquez votre nom et celui de la boutique.');
+  busy(b, true, 'Créer mon compte gratuit');
+  try { const u = await register({ ...d, name: d.name.trim(), shop: d.shop.trim(), email: d.email.trim() }); await go(u); }
+  catch (err) { toast(errMsg(err)); busy(b, false, 'Créer mon compte gratuit'); }
+};
+
+$('#forgot').onclick = async () => {
+  const email = $('#f-login [name=email]').value.trim();
+  if (!email) return toast('Saisissez d’abord votre e-mail.');
+  try { await resetPassword(email); toast('E-mail de réinitialisation envoyé.', 'ok'); }
+  catch (err) { toast(errMsg(err)); }
+};
+
+auth.onAuthStateChanged(u => u && go(u));
+</script>
+</body>
+      </html>
