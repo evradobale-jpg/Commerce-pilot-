@@ -5,20 +5,68 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Commerce Pilot – Espace commerçant</title>
 <link rel="stylesheet" href="style.css">
+<style>
+  body{padding-bottom:70px}
+  header{background:var(--blue-d);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  header b{font-size:1.05rem}
+  header button{background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:8px;min-height:36px;padding:0 12px;font-family:inherit;cursor:pointer}
+  #view{max-width:900px;margin:0 auto;padding:16px}
+  nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid var(--line);z-index:5}
+  nav button{flex:1;min-height:58px;background:none;border:0;font-family:inherit;font-weight:600;font-size:.85rem;color:var(--mute);cursor:pointer}
+  nav button[aria-current=page]{color:var(--blue);box-shadow:inset 0 3px var(--green)}
+  @media (min-width:860px){
+    body{padding:0 0 0 220px}
+    nav{top:0;bottom:auto;right:auto;width:220px;height:100vh;flex-direction:column;border-top:0;border-right:1px solid var(--line);padding-top:80px}
+    nav::before{content:'CommercePilot';position:absolute;top:24px;left:20px;font-weight:800;font-size:1.2rem;color:var(--blue-d)}
+    nav button{flex:none;text-align:left;padding:0 20px;min-height:48px;font-size:1rem}
+    nav button[aria-current=page]{box-shadow:inset 3px 0 var(--green);background:#f1f6ff}
+  }
+</style>
 </head>
 <body>
-<main class="auth-main">
-  <div class="card">
-    <h1 id="hello">Chargement…</h1>
-    <p style="color:var(--mute);margin:8px 0 18px">Espace commerçant : les modules arrivent aux prochaines étapes.</p>
-    <button class="btn ghost" id="out">Se déconnecter</button>
-  </div>
-</main>
+<header><b id="shop">Ma boutique</b><button id="out">Déconnexion</button></header>
+<main id="view"><p>Chargement…</p></main>
+<nav>
+  <button data-v="accueil">Accueil</button>
+  <button data-v="produits">Produits</button>
+</nav>
 <script type="module">
 import { guard, logout } from './auth.js';
-const { user, profile } = await guard('app');
-document.getElementById('hello').textContent = 'Bonjour ' + (profile?.name || user.email);
+import { db } from './firebase-init.js';
+import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const { profile } = await guard('app');
+const view = document.getElementById('view');
 document.getElementById('out').onclick = logout;
+
+if (!profile) {
+  view.textContent = 'Profil introuvable. Déconnectez-vous puis reconnectez-vous.';
+} else {
+  const ctx = { shopId: profile.shopId, name: profile.name };
+  try {
+    const s = await getDoc(doc(db, 'shops', ctx.shopId));
+    document.getElementById('shop').textContent = s.data()?.name || 'Ma boutique';
+  } catch (e) {}
+
+  async function show(name) {
+    document.querySelectorAll('nav button').forEach(b =>
+      b.setAttribute('aria-current', b.dataset.v === name ? 'page' : 'false'));
+    view.replaceChildren();
+    if (name === 'produits') {
+      try { (await import('./products.js')).mount(view, ctx); }
+      catch (e) { view.textContent = 'Ce module n’est pas encore disponible.'; }
+    } else {
+      const h = document.createElement('h1'); h.textContent = 'Bonjour ' + ctx.name;
+      const p = document.createElement('p'); p.style.cssText = 'color:var(--mute);margin-top:8px';
+      p.textContent = 'Le tableau de bord (ventes, stocks, dettes) arrivera plus tard.';
+      view.append(h, p);
+    }
+  }
+  const route = () => show(location.hash.slice(1) || 'accueil');
+  document.querySelectorAll('nav button').forEach(b => b.onclick = () => (location.hash = b.dataset.v));
+  addEventListener('hashchange', route);
+  route();
+}
 </script>
 </body>
 </html>
