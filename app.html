@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Commerce Pilot – Espace commerçant</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="auth-main">
+  <div class="card">
+    <h1 id="hello">Chargement…</h1>
+    <p style="color:var(--mute);margin:8px 0 18px">Espace commerçant : les modules arrivent aux prochaines étapes.</p>
+    <button class="btn ghost" id="out">Se déconnecter</button>
+  </div>
+</main>
+<script type="module">
+import { guard, logout } from './auth.js';
+const { user, profile } = await guard('app');
+document.getElementById('hello').textContent = 'Bonjour ' + (profile?.name || user.email);
+document.getElementById('out').onclick = logout;
+</script>
+</body>
+</html>
