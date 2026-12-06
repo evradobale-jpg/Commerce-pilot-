@@ -52,15 +52,9 @@ if (!profile) {
     document.querySelectorAll('nav button').forEach(b =>
       b.setAttribute('aria-current', b.dataset.v === name ? 'page' : 'false'));
     view.replaceChildren();
-    if (name === 'produits') {
-      try { (await import('./products.js')).mount(view, ctx); }
-      catch (e) { view.textContent = 'Ce module n’est pas encore disponible.'; }
-    } else {
-      const h = document.createElement('h1'); h.textContent = 'Bonjour ' + ctx.name;
-      const p = document.createElement('p'); p.style.cssText = 'color:var(--mute);margin-top:8px';
-      p.textContent = 'Le tableau de bord (ventes, stocks, dettes) arrivera plus tard.';
-      view.append(h, p);
-    }
+    const file = name === 'produits' ? './products.js' : './accueil.js';
+    try { (await import(file)).mount(view, ctx); }
+    catch (e) { view.textContent = 'Ce module n’est pas encore disponible.'; }
   }
   const route = () => show(location.hash.slice(1) || 'accueil');
   document.querySelectorAll('nav button').forEach(b => b.onclick = () => (location.hash = b.dataset.v));
