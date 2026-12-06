@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Commerce Pilot – Administration</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  main{max-width:760px;margin:0 auto;padding:20px 16px}
+  .row{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 10px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+  .row b{display:block}
+  .row small{color:var(--mute)}
+  .tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.8rem;font-weight:600;background:#e8f6ee;color:var(--green)}
+  .tag.off{background:#fde8e8;color:var(--red)}
+  .row .btn{width:auto;min-height:40px;padding:0 14px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Administration</h1>
+  <p id="info" style="color:var(--mute);margin:6px 0 16px">Chargement…</p>
+  <div id="list"></div>
+  <button class="btn ghost" id="out">Se déconnecter</button>
+</main>
+<script type="module">
+import { guard, logout } from './auth.js';
+import { db } from './firebase-init.js';
+import { collection, query, orderBy, limit, getDocs, updateDoc, doc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { toast } from './ui.js';
+
+await guard('admin');
+document.getElementById('out').onclick = logout;
+const list = document.getElementById('list'), info = document.getElementById('info');
+
+async function load() {
+  try {
+    const snap = await getDocs(query(collection(db, 'shops'), orderBy('createdAt', 'desc'), limit(20)));
+    info.textContent = snap.size + ' boutique(s) affichée(s)';
+    list.replaceChildren();
+    snap.forEach(d => {
+      const s = d.data(), actif = s.status === 'actif';
+      const row = document.createElement('div'); row.className = 'row';
+      const left = document.createElement('div');
+      const name = document.createElement('b'); name.textContent = s.name;
+      const sub = document.createElement('small'); sub.textContent = 'Formule : ' + s.plan + ' · ';
+      const tag = document.createElement('span'); tag.className = 'tag' + (actif ? '' : ' off'); tag.textContent = actif ? 'Actif' : 'Suspendu';
+      sub.append(tag); left.append(name, sub);
+      const btn = document.createElement('button'); btn.className = 'btn ghost';
+      btn.textContent = actif ? 'Suspendre' : 'Réactiver';
+      btn.onclick = async () => {
+        btn.disabled = true;
+        try { await updateDoc(doc(db, 'shops', d.id), { status: actif ? 'suspendu' : 'actif' }); await load(); }
+        catch (e) { toast('Action refusée.'); btn.disabled = false; }
+      };
+      row.append(left, btn); list.append(row);
+    });
+  } catch (e) { info.textContent = 'Erreur de chargement.'; }
+}
+load();
+</script>
+</body>
+</html>
