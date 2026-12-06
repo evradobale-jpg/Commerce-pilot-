@@ -28,6 +28,7 @@
 <main id="view"><p>Chargement…</p></main>
 <nav>
   <button data-v="accueil">Accueil</button>
+  <button data-v="ventes">Ventes</button>
   <button data-v="produits">Produits</button>
 </nav>
 <script type="module">
@@ -52,7 +53,8 @@ if (!profile) {
     document.querySelectorAll('nav button').forEach(b =>
       b.setAttribute('aria-current', b.dataset.v === name ? 'page' : 'false'));
     view.replaceChildren();
-    const file = name === 'produits' ? './products.js' : './accueil.js';
+    const files = { produits: './products.js', ventes: './sales.js' };
+    const file = files[name] || './accueil.js';
     try { (await import(file)).mount(view, ctx); }
     catch (e) { view.textContent = 'Ce module n’est pas encore disponible.'; }
   }
